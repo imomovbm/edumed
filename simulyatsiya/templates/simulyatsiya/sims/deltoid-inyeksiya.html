@@ -1,61 +1,44 @@
 {% extends "simulyatsiya/frame_base.html" %}
 {% block instruction %}<strong>Vazifa:</strong> deltasimon (deltoid) mushakka inyeksiya qilish uchun to'g'ri zonani toping va bosing (A, B yoki C).{% endblock %}
+{% block instruction_2 %}<strong>Vazifa:</strong> ignani deltasimon mushak ichiga kiriting. Burchak va chuqurlikni tanlang (slayderlar yoki shpritsning o'zini suring), keyin dorini yuboring.{% endblock %}
 {% block picture_label %}Yelka va yelka suyagining yuqori qismi: akromion ostida A, B, C zonalari{% endblock %}
 {% block hint %}Yelkaning uchi (akromion) bilan qo'ltiq orasining o'rta qismi. Akromiondan 2–3 barmoq pastda. Bu zona taxminan 1 kaft kengligida.{% endblock %}
+{% block hint_2 %}Mushak ichiga inyeksiya teriga 90° burchak ostida qilinadi. Bu mushak kichik: 25 mm li igna uchi yog' qavatidan o'tib, mushak ichida to'xtaydi va suyakka yetmaydi.{% endblock %}
 {% block simulation %}
-<script nonce="{{ nonce }}">
-/* Drawing and correct area: inyeksiya_simulyatsiya_v3.html (unchanged). */
-var ZONE_FILL = 'rgba(180,178,169,0.18)', ZONE_STROKE = '#888780', ZONE_TEXT = '#444441';
-function zoneLabel(ctx, letter, x, y) { ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = ZONE_TEXT; ctx.fillText(letter, x, y); }
-function outline(ctx, cx, cy) {
-  ctx.beginPath();
-  ctx.moveTo(cx - 50, 20);
-  ctx.bezierCurveTo(cx - 120, 30, cx - 130, 80, cx - 120, cy);
-  ctx.bezierCurveTo(cx - 115, cy + 80, cx - 90, cy + 130, cx - 60, cy + 140);
-  ctx.lineTo(cx + 60, cy + 140);
-  ctx.bezierCurveTo(cx + 90, cy + 130, cx + 115, cy + 80, cx + 120, cy);
-  ctx.bezierCurveTo(cx + 130, 80, cx + 120, 30, cx + 50, 20);
-  ctx.bezierCurveTo(cx + 20, 10, cx - 20, 10, cx - 50, 20);
-  ctx.closePath();
-}
+<script type="module" nonce="{{ nonce }}">
+import { Simulation } from '{{ assets }}engine.js';
+import model, { data } from '{{ assets }}models/yelka.js';
 
 Simulation.start({
-  draw: function (ctx) {
-    var cx = W / 2, cy = H / 2;
-    ctx.fillStyle = '#F5C9A8';
-    outline(ctx, cx, cy); ctx.fill();
-    ctx.strokeStyle = '#D4956A'; ctx.lineWidth = 1.5; ctx.stroke();
-    // Acromion
-    ctx.fillStyle = '#D4B896';
-    ctx.beginPath(); ctx.ellipse(cx, 22, 55, 14, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#B09070'; ctx.lineWidth = 1; ctx.stroke();
-    // Axillary fold
-    ctx.strokeStyle = '#C8855A'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
-    ctx.beginPath(); ctx.moveTo(cx - 118, cy + 55); ctx.bezierCurveTo(cx - 60, cy + 40, cx + 60, cy + 40, cx + 118, cy + 55); ctx.stroke();
-    ctx.setLineDash([]);
-    // Three zones
-    [{ id: 'A', y1: 22, y2: cy - 30 }, { id: 'B', y1: cy - 30, y2: cy + 55 }, { id: 'C', y1: cy + 55, y2: cy + 140 }].forEach(function (z) {
-      ctx.save(); outline(ctx, cx, cy); ctx.clip();
-      ctx.fillStyle = ZONE_FILL; ctx.fillRect(cx - 130, z.y1, 260, z.y2 - z.y1);
-      ctx.strokeStyle = ZONE_STROKE; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
-      ctx.strokeRect(cx - 130, z.y1, 260, z.y2 - z.y1);
-      ctx.restore(); ctx.setLineDash([]);
-      zoneLabel(ctx, z.id, cx, (z.y1 + z.y2) / 2 + 5);
-    });
-    // Dividers
-    ctx.strokeStyle = ZONE_STROKE; ctx.lineWidth = 1; ctx.setLineDash([5, 4]);
-    ctx.beginPath(); ctx.moveTo(cx - 120, cy - 30); ctx.lineTo(cx + 120, cy - 30); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx - 118, cy + 55); ctx.lineTo(cx + 118, cy + 55); ctx.stroke();
-    ctx.setLineDash([]);
-    // Acromion label last, so the zone border does not cross it
-    ctx.fillStyle = '#D4B896'; ctx.fillRect(cx - 28, 15, 56, 13);
-    ctx.fillStyle = '#4a4944'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('Akromion', cx, 25);
-  },
-  check: function (x, y) { return y > H / 2 - 30 && y < H / 2 + 55; },
-  zones: [{ id: 'A', x: W / 2, y: 76 }, { id: 'B', x: W / 2, y: H / 2 + 12.5 }, { id: 'C', x: W / 2, y: H / 2 + 97.5 }],
+  model, data,
+  view: { center: [0, -18, -40], width: 190, height: 235, turn: [-80, 70] },
+  floor: -64,
+  zones: [
+    { id: 'A', box: [-36, 46, 38, 84], at: [0, 62], danger: { scapula: [8, 80, 'acromion'], clavicula: [-20, 84] },
+      why: "Yuqorida akromion (suyak) va yelka bo'g'imi joylashgan: igna suyakka yoki bo'g'im xaltasiga tegishi mumkin. Akromiondan 2–3 barmoq pastda bo'ling." },
+    { id: 'B', box: [-36, -26, 38, 46], at: [0, 18], ok: true },
+    { id: 'C', box: [-36, -104, 38, -26], at: [0, -66], danger: { n_radialis: [28, -114], humerus: [4, -90] }, reach: 22,
+      why: "Pastda deltasimon mushak yupqalashib tugaydi, bilak (radial) nervi esa suyak yonidan o'tadi. Akromiondan 2–3 barmoq pastda bo'ling." },
+  ],
   right: "Deltasimon mushakning qalin qismi — inyeksiya uchun to'g'ri zona.",
-  wrong: "Bu zona noto'g'ri: yuqorida — akromion (suyak), pastda — bilak (radial) nervi xavfi. Akromiondan 2–3 barmoq pastda bo'ling."
+  labels: {
+    teri: { teri: [8, 66, 'acromion'] },
+    mushak: { m_deltoideus: [10, 0], m_triceps: [34, -110], m_biceps: [-22, -120], m_pectoralis: [-90, -20], m_trapezius: [40, 110] },
+    tomir: { n_axillaris: [18, 20], n_radialis: [28, -114], a_brachialis: [-14, -60], v_cephalica: [-30, -80] },
+    suyak: { humerus: [0, -90], scapula: [50, 10], clavicula: [-20, 84], costae: [-70, -60] },
+  },
+  syringe: { needle: 25, radius: 4.8, barrel: 46, hub: '#2f6fd0', fluid: '#a9d8ef', full: .45 },
+  technique: {
+    action: 'Dorini yuborish', toward: [0, 1],
+    tissue: { width: 62, layers: [['teri', 2], ['yog', 8], ['mushak', 30], ['suyak', 9]] },
+    start: { angle: 45, depth: 0 },
+    check({ angle, deep }) {
+      if (angle < 80) return "Deltasimon mushakka igna 90° burchak ostida kiritiladi: qiya kiritilsa, dori yog' qavatida qoladi.";
+      if (deep < 14) return "Igna mushakka yetib bormadi: dori yog' qavatida qolsa, sekin so'riladi va joyi yallig'lanishi mumkin. Ignani chuqurroq kiriting.";
+      return '';
+    },
+    right: "Igna 90° burchak ostida mushak ichiga kirdi va suyakka tegmadi. Dori yuborilgach, igna tez chiqariladi va joy paxta bilan bosiladi.",
+  },
 });
 </script>
 {% endblock %}

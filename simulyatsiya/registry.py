@@ -1,8 +1,10 @@
 """The list of simulations.
 
 To add one: write ``templates/simulyatsiya/sims/<id>.html`` (it extends
-``simulyatsiya/frame_base.html``, see the existing ones) and add an entry below.
-Nothing else has to change. ``enabled=False`` hides an entry without deleting it.
+``simulyatsiya/frame_base.html``, see the existing ones; ``assets/engine.js`` explains the
+settings) and add an entry below. A picture for the list page is optional:
+``assets/cards/<id>.webp``. Nothing else has to change. ``enabled=False`` hides an entry
+without deleting it.
 """
 from dataclasses import dataclass
 
@@ -24,25 +26,25 @@ SIMULATIONS = [
     Simulation(
         id='venadan-qon-olish',
         title="Venadan qon olish",
-        description="Tirsak bukilmasidagi (kubital) venadan qon olish uchun to'g'ri nuqtani toping.",
+        description="Tirsak bukilmasidagi (kubital) venani toping va ignani to'g'ri burchak ostida vena ichiga kiriting.",
         icon='fa-tint',
     ),
     Simulation(
         id='gluteal-inyeksiya',
         title="Gluteal inyeksiya",
-        description="Dumba mushagiga inyeksiya uchun xavfsiz kvadrantni aniqlang.",
+        description="Dumba mushagiga inyeksiya uchun xavfsiz kvadrantni aniqlang va ignani mushak ichiga kiriting.",
         icon='fa-syringe',
     ),
     Simulation(
         id='deltoid-inyeksiya',
         title="Deltoid inyeksiya",
-        description="Yelka (deltasimon) mushagiga inyeksiya uchun to'g'ri zonani toping.",
+        description="Yelkada deltasimon mushakning to'g'ri zonasini toping va ignani mushak ichiga kiriting.",
         icon='fa-user-injured',
     ),
     Simulation(
         id='insulin-inyeksiya',
         title="Insulin (teri osti)",
-        description="Qorin terisi ostiga insulin yuborish uchun to'g'ri zonani tanlang.",
+        description="Qorin terisining to'g'ri zonasini tanlang va insulinni teri osti yog' qavatiga yuboring.",
         icon='fa-prescription-bottle-alt',
     ),
 ]
