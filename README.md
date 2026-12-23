@@ -6,8 +6,9 @@ SB Admin 2 (Bootstrap 4); the whole interface is in Uzbek.
 What it has (sidebar sections):
 
 - **Mavzular** — lecture topics with sections, progress per topic.
-- **Simulyatsiya** — hands-on practice: choose the right injection site on a picture
-  (venadan qon olish, gluteal, deltoid, insulin). See [Simulations](#simulations-simulyatsiya).
+- **Simulyatsiya** — hands-on practice on 3D anatomy models: choose the right injection
+  site, then bring the needle in at the right angle and depth (venadan qon olish, gluteal,
+  deltoid, insulin). See [Simulations](#simulations-simulyatsiya).
 - **Mening progressim** — the student's own results; optional AI analysis.
 - **Topshiriqlar** — timed quizzes with anti-cheat rules; teachers check written answers
   ("Javoblarni tekshirish").
@@ -137,25 +138,59 @@ which a future Excel/CSV import of students can reuse.
 ## Simulations (`/simulyatsiya/`)
 
 Every signed-in user with a profile (students, teachers, administrators) can open the
-**Simulyatsiya** panel. Each card opens one exercise: the student taps (or clicks, or
-selects with the keyboard) the area where the injection should go and gets an immediate
-"To'g'ri / Noto'g'ri" explanation, a hint and a "Qayta urinish" button. Nothing is saved.
+**Simulyatsiya** panel. Each card opens one exercise on a 3D anatomy model. The student can
+turn the body (mouse, finger or arrow keys), zoom in, look under the skin (muscles, vessels
+and nerves, bones; a tap names a structure) and works in two steps:
 
-Each simulation runs in a sandboxed iframe (`sandbox="allow-scripts"`, no same-origin):
-it cannot read the site's cookies or storage, cannot navigate the page, and its own
-Content-Security-Policy blocks every network request — all code is inline, nothing is
-loaded from a CDN.
+1. **Joyni tanlash** — choose the lettered area where the injection should go. After a wrong
+   choice the model shows what the needle would hurt there.
+2. **Ignani kiritish** — set the angle and the depth, with the sliders or by dragging the
+   syringe. A block of tissue beside the body shows where the tip of the needle is.
+
+Every answer gets an immediate "To'g'ri / Noto'g'ri" explanation, and there is a hint and a
+"Qayta urinish" button. Nothing is saved.
+
+Each simulation runs in a sandboxed iframe (`sandbox="allow-scripts"`, no same-origin): it
+cannot read the site's cookies or storage and cannot navigate the page. Its own
+Content-Security-Policy allows only the site's own scripts and blocks every other request.
+These scripts, the models and the pictures are in `simulyatsiya/assets/`. Django serves them
+itself at `/simulyatsiya/fayl/…`, so there is nothing to copy and no CDN, and `collectstatic`
+does not matter. If a simulation says "3D model yuklanmadi", check that the web server passes
+that address on to Django: a rule like `location ~* \.js$` in nginx would take it away.
+Without WebGL 2 the model is drawn in a simpler way.
+
+| In `simulyatsiya/assets/` | What it is |
+|---|---|
+| `engine.js` | the exercise: steps, answers, score. Its first lines explain every setting |
+| `stage.js`, `look.js`, `tissue.js`, `syringe.js`, `renderers.js`, `model.js` | the 3D view |
+| `names.js` | Latin and Uzbek names of the structures |
+| `models/*.js` | anatomy: `qol` (arm), `yelka` (shoulder), `dumba` (pelvis), `qorin` (abdomen) |
+| `cards/*.webp` | pictures for the list page |
+| `three/` | [Three.js](https://threejs.org) 0.185.1, unchanged |
 
 **Adding a simulation** (no other changes needed):
 
 1. Copy one of `simulyatsiya/templates/simulyatsiya/sims/*.html` to `<id>.html`. It extends
-   `simulyatsiya/frame_base.html` and calls `Simulation.start({...})` with:
-   `draw(ctx)` (paints the picture on a 420×320 canvas), `check(x, y)` (true inside the
-   correct area), `zones` (the lettered areas, used for keyboard and screen readers) and
-   the `right` / `wrong` explanations. The instruction and hint are template blocks.
+   `simulyatsiya/frame_base.html`, imports a model and calls `Simulation.start({...})` with
+   the zones (in millimetres on the skin), the explanations, the names to show, the syringe
+   and the rules of step 2 (`technique`; without it the exercise has step 1 only). The
+   instructions and hints are template blocks.
 2. Add an entry to `SIMULATIONS` in `simulyatsiya/registry.py`: `id` (the file name and
    the URL), `title`, `description`, `icon` (a Font Awesome icon) and optionally
    `enabled=False` to hide it.
+3. Optional: a picture for the list page, `simulyatsiya/assets/cards/<id>.webp` (800×500).
+   It should not give the right place away.
+
+Another part of the body needs a new model. `simulyatsiya/tools/build_models.py` makes the
+models from the source anatomy; its first lines explain how. The site itself does not need
+that script.
+
+**Licences.** Three.js: MIT. The anatomy is adapted from BodyParts3D, © The Database Center
+for Life Science, CC BY 4.0: keep the credit below the exercises (`detail.html`) and
+`assets/models/LICENSE.md`. That source has no nerves of the limbs and shows the abdominal
+wall as one sheet, so n. medianus, n. radialis, n. axillaris, n. ischiadicus and the borders
+of m. rectus abdominis were added along their usual course. The models are for teaching, not
+for clinical decisions.
 
 ## Tests
 

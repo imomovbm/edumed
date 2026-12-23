@@ -1,54 +1,48 @@
 {% extends "simulyatsiya/frame_base.html" %}
 {% block instruction %}<strong>Vazifa:</strong> kubital venadan qon olish uchun to'g'ri nuqtani toping va bosing (A, B, C yoki D zona).{% endblock %}
+{% block instruction_2 %}<strong>Vazifa:</strong> ignani vena ichiga kiriting. Burchak va chuqurlikni tanlang (slayderlar yoki shpritsning o'zini suring), keyin qonni torting.{% endblock %}
 {% block picture_label %}Tirsak bukilmasi (kubital zona): venalar va A, B, C, D zonalari{% endblock %}
 {% block hint %}Tirsak egilgan joy — kubital chuqurcha. Vena ko'pincha markazda yoki biroz medial tomonda joylashgan. Turniketdan keyin vena ko'tariladi.{% endblock %}
+{% block hint_2 %}Igna teriga 15–30° burchak ostida, kesigini yuqoriga qaratib kiritiladi. Uchi vena ichida to'xtashi kerak: kamroq kirsa qon kelmaydi, ko'proq kirsa venaning orqa devori teshiladi.{% endblock %}
 {% block simulation %}
-<script nonce="{{ nonce }}">
-/* Drawing and correct area: inyeksiya_simulyatsiya_v3.html (unchanged). */
-var ZONE_FILL = 'rgba(180,178,169,0.18)', ZONE_STROKE = '#888780', ZONE_TEXT = '#444441';
-function zoneLabel(ctx, letter, x, y) { ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = ZONE_TEXT; ctx.fillText(letter, x, y); }
+<script type="module" nonce="{{ nonce }}">
+import { Simulation } from '{{ assets }}engine.js';
+import model, { data } from '{{ assets }}models/qol.js';
 
 Simulation.start({
-  draw: function (ctx) {
-    var cx = W / 2, cy = H / 2;
-    // Arm outline
-    ctx.fillStyle = '#F5C9A8';
-    ctx.beginPath();
-    ctx.moveTo(cx - 80, 40);
-    ctx.bezierCurveTo(cx - 130, 60, cx - 145, 120, cx - 140, cy);
-    ctx.bezierCurveTo(cx - 138, cy + 60, cx - 120, cy + 100, cx - 80, cy + 120);
-    ctx.lineTo(cx + 80, cy + 120);
-    ctx.bezierCurveTo(cx + 120, cy + 100, cx + 138, cy + 60, cx + 140, cy);
-    ctx.bezierCurveTo(cx + 145, 120, cx + 130, 60, cx + 80, 40);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#D4956A'; ctx.lineWidth = 1.5; ctx.stroke();
-    // Skin crease at the elbow
-    ctx.strokeStyle = '#C8855A'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
-    ctx.beginPath(); ctx.moveTo(cx - 130, cy + 10); ctx.bezierCurveTo(cx - 60, cy - 10, cx + 60, cy - 10, cx + 130, cy + 10); ctx.stroke();
-    ctx.setLineDash([]);
-    // Veins
-    ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = '#4472C4'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(cx - 5, cy - 90); ctx.bezierCurveTo(cx - 3, cy - 30, cx - 2, cy + 20, cx - 5, cy + 90); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx - 75, cy - 80); ctx.bezierCurveTo(cx - 70, cy - 20, cx - 65, cy + 30, cx - 70, cy + 90); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx + 65, cy - 75); ctx.bezierCurveTo(cx + 60, cy - 15, cx + 58, cy + 35, cx + 65, cy + 90); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx - 70, cy - 8); ctx.bezierCurveTo(cx - 35, cy - 20, cx + 30, cy - 15, cx + 62, cy - 10); ctx.stroke();
-    ctx.restore();
-    // Zones
-    [{ id: 'A', cx: cx - 5, cy: cy - 8, rx: 36, ry: 26 }, { id: 'B', cx: cx - 75, cy: cy - 12, rx: 32, ry: 22 },
-     { id: 'C', cx: cx + 62, cy: cy - 8, rx: 32, ry: 22 }, { id: 'D', cx: cx, cy: cy + 65, rx: 36, ry: 22 }].forEach(function (z) {
-      ctx.fillStyle = ZONE_FILL;
-      ctx.beginPath(); ctx.ellipse(z.cx, z.cy, z.rx, z.ry, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = ZONE_STROKE; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
-      ctx.beginPath(); ctx.ellipse(z.cx, z.cy, z.rx, z.ry, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
-      zoneLabel(ctx, z.id, z.cx, z.cy + 5);
-    });
-  },
-  check: function (x, y) { return Math.sqrt(Math.pow(x - (W / 2 - 5), 2) + Math.pow(y - (H / 2 - 8), 2)) < 40; },
-  zones: [{ id: 'A', x: W / 2 - 5, y: H / 2 - 8 }, { id: 'B', x: W / 2 - 75, y: H / 2 - 12 },
-          { id: 'C', x: W / 2 + 62, y: H / 2 - 8 }, { id: 'D', x: W / 2, y: H / 2 + 65 }],
+  model, data,
+  view: { center: [-10, -14, -12], width: 118, height: 176 },
+  floor: -45,
+  zones: [
+    { id: 'A', at: [0, 0], size: [15, 12], ok: true },
+    { id: 'B', at: [-37, 3], size: [10, 11], danger: { v_cephalica: [-28, 14] },
+      why: "Lateral tomonda v. cephalica o'tadi: u ingichkaroq, igna ostida siljib ketadi, yonida teri nervi bor. Avval kubital chuqurchadagi yirik venani toping." },
+    { id: 'C', at: [24, 3], size: [8, 11], danger: { a_brachialis: [4, 34], n_medianus: [12, 22] }, reach: 18,
+      why: "Medial tomonda yelka arteriyasi va o'rta nerv yaqin o'tadi — ularni jarohatlash xavfi bor. Kubital chuqurchadagi yirik venani toping." },
+    { id: 'D', at: [-4, -56], size: [17, 11], danger: { v_antebrachii: [-3, -70] },
+      why: "Bu joy tirsak bukilmasidan pastda: venalar bu yerda ingichka yoki chuqur. Kubital chuqurchadagi yirik venani toping." },
+  ],
   right: "Igna kubital chuqurchadagi yirik venaga (v. mediana cubiti) to'g'ri kiritildi.",
-  wrong: "Bu zona xavfli — vena bu yerda yo'q yoki chuqur. Kubital chuqurchadagi yirik venani toping."
+  labels: {
+    mushak: { m_biceps: [-4, 40], m_brachioradialis: [-42, -40], m_pronator: [0, -8], m_flexores: [16, -60], v_mediana_cubiti: [8, 6] },
+    tomir: { v_cephalica: [-28, 40], v_mediana_cubiti: [-4, -2], v_basilica: [28, 6], v_antebrachii: [-4, -72], a_brachialis: [3, 24], n_medianus: [14, 44] },
+    suyak: { humerus: [0, 40], radius: [-22, -50], ulna: [0, -60] },
+  },
+  syringe: { needle: 38, radius: 6, barrel: 50, hub: '#3a9a5c', full: 0 },
+  technique: {
+    draw: true, action: 'Qonni tortish', toward: [.7, .7],
+    tissue: { width: 44, before: .36, layers: [['teri', 2], ['yog', 9], ['mushak', 13]], tubes: [{ kind: 'vena', at: 4.8, r: 1.8 }, { kind: 'arteriya', at: 18.5, r: 2.1 }] },
+    start: { angle: 60, depth: 0 },
+    check({ angle, deep, place }) {
+      if (angle > 30) return "Burchak juda katta: igna venaning orqa devorini teshib o'tishi mumkin, uning ostida arteriya va nerv bor. Ignani 15–30° burchak ostida kiriting.";
+      if (angle < 15) return "Burchak juda kichik: igna teri ostida sirg'alib, vena ustidan o'tib ketadi. Ignani 15–30° burchak ostida kiriting.";
+      if (place === 'vena') return '';
+      return deep < 4.8
+        ? "Igna venaga yetmadi — qon kelmaydi. Burchakni saqlab, ignani yana biroz kiriting."
+        : "Igna venaning orqa devorini teshib o'tdi — teri ostida gematoma (ko'karish) paydo bo'ladi. Ignani kamroq kiriting.";
+    },
+    right: "Igna 15–30° burchak ostida vena ichiga kirdi, qon kelmoqda. Endi jgut yechiladi, igna chiqariladi va joy 3–5 daqiqa paxta bilan bosib turiladi.",
+  },
 });
 </script>
 {% endblock %}
